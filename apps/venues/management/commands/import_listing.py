@@ -23,24 +23,53 @@ The YAML is produced by scripts/pdf_listing_to_yaml.py from the annual
             url: ""
             description: ""
 
-Idempotent: venues match on name (case-insensitive); shows match on title
-plus venue, or title plus start date, so Boomtech-calendar imports of the
-same show are updated rather than duplicated. Venue fields in the YAML
-overwrite existing values when non-empty; descriptions are only filled when
-blank unless --overwrite-descriptions is given.
+Idempotent: venues match on name (case-insensitive), then on the slug the
+YAML name would produce (catches venues renamed in the admin after a
+previous import), then on a punctuation-insensitive name comparison
+("Edward A Dixon" vs "Edward A. Dixon"). Shows match on title plus venue,
+or title plus start date, so Boomtech-calendar imports of the same show are
+updated rather than duplicated.
+
+Existing venues are treated as the source of truth: the YAML only fills
+blank fields (and never renames) unless --overwrite-fields is given.
+Descriptions are only filled when blank unless --overwrite-descriptions is
+given.
 
 Usage:
     python manage.py import_listing data/galleries_2026.yaml [--dry-run]
-                                    [--as-of YYYY-MM-DD] [--overwrite-descriptions]
+                                    [--as-of YYYY-MM-DD] [--overwrite-fields]
+                                    [--overwrite-descriptions]
 """
 import datetime as dt
 
 import yaml
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.text import slugify
 from django.db.models import Q
 
 from apps.events.models import Event, EventCategory, EventStatus
 from apps.venues.models import Venue
+
+
+def find_venue(name):
+    """Locate an existing venue for a YAML name, tolerating admin renames.
+
+    1. exact name (case-insensitive)
+    2. slug the YAML name would produce -- a venue created from this listing
+       and later renamed keeps its original slug
+    3. punctuation-insensitive name match (slugify both sides)
+    """
+    venue = Venue.objects.filter(name__iexact=name).first()
+    if venue:
+        return venue
+    key = slugify(name)
+    venue = Venue.objects.filter(slug=key).first()
+    if venue:
+        return venue
+    for candidate in Venue.objects.only("id", "name"):
+        if slugify(candidate.name) == key:
+            return candidate
+    return None
 
 
 def compose_description(v):
@@ -70,6 +99,9 @@ class Command(BaseCommand):
         parser.add_argument("--dry-run", action="store_true")
         parser.add_argument("--as-of", default=None,
                             help="Override the listing's as_of date")
+        parser.add_argument("--overwrite-fields", action="store_true",
+                            help="Replace existing venue address/website/phone etc. with YAML "
+                                 "values instead of only filling blanks")
         parser.add_argument("--overwrite-descriptions", action="store_true",
                             help="Replace existing venue descriptions instead of only filling blanks")
 
@@ -106,7 +138,7 @@ class Command(BaseCommand):
         fields["is_active"] = True
         description = compose_description(v)
 
-        venue = Venue.objects.filter(name__iexact=name).first()
+        venue = find_venue(name)
         if venue is None:
             stats["venues_created"] += 1
             self.stdout.write(f"  + venue {name}")
@@ -119,11 +151,13 @@ class Command(BaseCommand):
             return venue
 
         stats["venues_updated"] += 1
-        self.stdout.write(f"  ~ venue {name}")
+        label = name if venue.name == name else f"{name}  (matched existing: {venue.name})"
+        self.stdout.write(f"  ~ venue {label}")
         if dry:
             return venue
         for k, val in fields.items():
-            setattr(venue, k, val)
+            if opts["overwrite_fields"] or k == "is_active" or not getattr(venue, k):
+                setattr(venue, k, val)
         if description and (opts["overwrite_descriptions"] or not venue.description.strip()):
             venue.description = description
         venue.save()

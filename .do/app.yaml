@@ -6,6 +6,19 @@
 name: artaroundtown
 region: nyc
 
+# Custom domains. DNS at Squarespace: root A records to the DO edge IPs,
+# www CNAME to artaroundtown-r3rek.ondigitalocean.app. The www aliases must
+# be listed here (or added in the dashboard) or DO will not issue certs for them.
+domains:
+  - domain: artaroundtowndayton.com
+    type: PRIMARY
+  - domain: www.artaroundtowndayton.com
+    type: ALIAS
+  - domain: artaroundtowndayton.org
+    type: ALIAS
+  - domain: www.artaroundtowndayton.org
+    type: ALIAS
+
 services:
   - name: web
     dockerfile_path: Dockerfile
@@ -30,9 +43,9 @@ services:
         type: SECRET
         value: "set me"
       - key: ALLOWED_HOSTS
-        value: artaroundtowndayton.org,www.artaroundtowndayton.org,${APP_DOMAIN}
+        value: artaroundtowndayton.org,www.artaroundtowndayton.org,artaroundtowndayton.com,www.artaroundtowndayton.com,artaroundtown-r3rek.ondigitalocean.app
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://artaroundtowndayton.org,https://www.artaroundtowndayton.org,https://${APP_DOMAIN}
+        value: https://artaroundtowndayton.org,https://www.artaroundtowndayton.org,https://artaroundtowndayton.com,https://www.artaroundtowndayton.com,https://artaroundtown-r3rek.ondigitalocean.app
       - key: USE_S3_STORAGE
         value: "True"
       - key: S3_ACCESS_KEY_ID
