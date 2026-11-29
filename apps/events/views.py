@@ -1,4 +1,5 @@
 import datetime
+import logging
 from urllib.parse import urlencode
 
 from django import forms
@@ -21,6 +22,8 @@ from .forms import EventSubmissionForm
 from .models import (
     CATEGORY_COLORS, Event, EventCategory, EventStatus, SliderImage, SliderSettings,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def category_choices():
@@ -258,18 +261,20 @@ def submit_event(request):
 
             event.save()
 
-            mail_admins(
-                subject=f'New event submission: {event.title}',
-                message=(
-                    f"A new event has been submitted and is awaiting your review.\n\n"
-                    f"Title: {event.title}\n"
-                    f"Submitted by: {event.submitter_name} ({event.submitter_email})\n"
-                    f"Start date: {event.start_date}\n"
-                    f"Location: {event.display_location}\n\n"
-                    f"Review it in the admin panel.\n"
-                ),
-                fail_silently=True,
-            )
+            try:
+                mail_admins(
+                    subject=f'New event submission: {event.title}',
+                    message=(
+                        f"A new event has been submitted and is awaiting your review.\n\n"
+                        f"Title: {event.title}\n"
+                        f"Submitted by: {event.submitter_name} ({event.submitter_email})\n"
+                        f"Start date: {event.start_date}\n"
+                        f"Location: {event.display_location}\n\n"
+                        f"Review it in the admin panel.\n"
+                    ),
+                )
+            except Exception:  # noqa: BLE001 - never block the submitter on a mail failure
+                logger.exception('Admin notification failed for event %s', event.pk)
             return redirect('submit-success')
     else:
         form = EventSubmissionForm(require_contact=anonymous)
