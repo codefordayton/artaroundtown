@@ -3,7 +3,12 @@
 {% block title %}Galleries &amp; Venues — Art Around Town Dayton{% endblock %}
 
 {% block content %}
-<h1>Galleries &amp; Venues</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+  <h1 class="mb-0">Galleries &amp; Venues</h1>
+  <p class="text-muted small mb-1">
+    Don't see a gallery? <a href="{% url 'venue-suggest' %}">Add it to the directory</a>.
+  </p>
+</div>
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mt-1">
 {% for venue in venues %}
     <div class="col venue-card">

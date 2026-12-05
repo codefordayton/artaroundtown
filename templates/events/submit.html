@@ -148,7 +148,8 @@
           <input type="text" name="location_name" class="form-control {% if form.location_name.errors %}is-invalid{% endif %}"
                  value="{{ form.location_name.value|default:'' }}"
                  placeholder="e.g. Oregon District, Dayton OH">
-          <div class="form-text">{{ form.location_name.help_text }}</div>
+          <div class="form-text">{{ form.location_name.help_text }}
+            Galleries that host events regularly can be <a href="{% url 'venue-suggest' %}" target="_blank">added to the directory</a>.</div>
           {% for e in form.location_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
         </div>
 

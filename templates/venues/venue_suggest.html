@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Add a Gallery — Art Around Town Dayton{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-8">
+    <h1 class="mb-1">Add a Gallery or Venue</h1>
+
+    <p class="text-muted mb-4">
+      Know a gallery, museum, or arts organization that should be in our directory?
+      Tell us about it. Listings are reviewed before they appear — usually within a day or two.
+      Fields marked <span class="text-danger">*</span> are required.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+
+      {# Honeypot: hidden from people, filled in by bots #}
+      <div class="nl-honeypot" aria-hidden="true" style="position:absolute;left:-9999px">
+        <label>Nickname <input type="text" name="nickname" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      {% if anonymous %}
+      <h5 class="form-section-heading">Your Contact Info</h5>
+      <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+          <label class="form-label fw-bold">Your name <span class="text-danger">*</span></label>
+          <input type="text" name="submitter_name"
+                 class="form-control {% if form.submitter_name.errors %}is-invalid{% endif %}"
+                 value="{{ form.submitter_name.value|default:'' }}" required>
+          {% for e in form.submitter_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label fw-bold">Your email <span class="text-danger">*</span></label>
+          <input type="email" name="submitter_email"
+                 class="form-control {% if form.submitter_email.errors %}is-invalid{% endif %}"
+                 value="{{ form.submitter_email.value|default:'' }}" required>
+          <div class="form-text">{{ form.submitter_email.help_text }}</div>
+          {% for e in form.submitter_email.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if form.non_field_errors or form.nickname.errors %}
+        <div class="alert alert-danger">
+          {% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}
+          {% for e in form.nickname.errors %}{{ e }}<br>{% endfor %}
+        </div>
+      {% endif %}
+
+      <h5 class="form-section-heading">Gallery Details</h5>
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">Gallery / organization name <span class="text-danger">*</span></label>
+        <input type="text" name="name" class="form-control form-control-lg {% if form.name.errors %}is-invalid{% endif %}"
+               value="{{ form.name.value|default:'' }}" required>
+        {% for e in form.name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">Street address</label>
+        <input type="text" name="address" class="form-control {% if form.address.errors %}is-invalid{% endif %}"
+               value="{{ form.address.value|default:'' }}" placeholder="e.g. 25 W. 4th St.">
+        {% for e in form.address.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+          <label class="form-label fw-bold">City <span class="text-danger">*</span></label>
+          <input type="text" name="city" class="form-control {% if form.city.errors %}is-invalid{% endif %}"
+                 value="{{ form.city.value|default:form.fields.city.initial }}" required>
+          {% for e in form.city.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-bold">State</label>
+          <input type="text" name="state" maxlength="2" class="form-control {% if form.state.errors %}is-invalid{% endif %}"
+                 value="{{ form.state.value|default:'OH' }}">
+          {% for e in form.state.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-bold">ZIP code</label>
+          <input type="text" name="zip_code" maxlength="10" class="form-control {% if form.zip_code.errors %}is-invalid{% endif %}"
+                 value="{{ form.zip_code.value|default:'' }}">
+          {% for e in form.zip_code.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-sm-8">
+          <label class="form-label fw-bold">Website</label>
+          <input type="url" name="website" class="form-control {% if form.website.errors %}is-invalid{% endif %}"
+                 value="{{ form.website.value|default:'' }}" placeholder="https://...">
+          {% for e in form.website.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label fw-bold">Phone</label>
+          <input type="tel" name="phone" maxlength="20" class="form-control {% if form.phone.errors %}is-invalid{% endif %}"
+                 value="{{ form.phone.value|default:'' }}">
+          {% for e in form.phone.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <h5 class="form-section-heading">About</h5>
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">About this gallery</label>
+        <textarea name="description" rows="4"
+                  class="form-control {% if form.description.errors %}is-invalid{% endif %}">{{ form.description.value|default:'' }}</textarea>
+        <div class="form-text">{{ form.description.help_text }}</div>
+        {% for e in form.description.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label fw-bold">Logo</label>
+        <input type="file" name="logo" class="form-control {% if form.logo.errors %}is-invalid{% endif %}" accept="image/*">
+        <div class="form-text">{{ form.logo.help_text }}</div>
+        {% for e in form.logo.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg px-5">Submit Gallery</button>
+      <a href="{% url 'venue-list' %}" class="btn btn-outline-secondary btn-lg ms-2">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
